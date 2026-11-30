@@ -6,10 +6,10 @@ import mongoose from "mongoose";
 import User from "../models/User.js";
 import Book from "../models/Book.js";
 import Loan from "../models/Loan.js";
-// Member features : 
+// Member features :
 // 1.Borrow a book
 export const borrowBook = async (req, res) => {
-    // i want only on active loans -->
+  // i want only on active loans -->
   const session = await mongoose.startSession();
 
   try {
@@ -20,7 +20,7 @@ export const borrowBook = async (req, res) => {
     if (!userId || !bookId) {
       return res.status(400).json({
         success: false,
-        message: "User ID and Book ID are required"
+        message: "User ID and Book ID are required",
       });
     }
 
@@ -31,7 +31,7 @@ export const borrowBook = async (req, res) => {
     ) {
       return res.status(400).json({
         success: false,
-        message: "Invalid User ID or Book ID"
+        message: "Invalid User ID or Book ID",
       });
     }
     // if both id are valid then -> get response
@@ -39,10 +39,9 @@ export const borrowBook = async (req, res) => {
 
     // Use a transaction to keep database updates consistent
     await session.withTransaction(async () => {
-
       // Find the member
       const user = await User.findById(userId).session(session);
-        // if the user not found
+      // if the user not found
       if (!user || user.role !== "member") {
         const error = new Error("Valid member not found");
         error.statusCode = 404;
@@ -61,13 +60,11 @@ export const borrowBook = async (req, res) => {
       // Count active loans of this member
       const activeLoans = await Loan.countDocuments({
         userId,
-        returnedAt: null
+        returnedAt: null,
       }).session(session);
 
       if (activeLoans >= 3) {
-        const error = new Error(
-          "You can borrow a maximum of 3 active books"
-        );
+        const error = new Error("You can borrow a maximum of 3 active books");
         error.statusCode = 400;
         throw error;
       }
@@ -76,15 +73,15 @@ export const borrowBook = async (req, res) => {
       const updatedBook = await Book.findOneAndUpdate(
         {
           _id: bookId,
-          availableCopies: { $gt: 0 }
+          availableCopies: { $gt: 0 },
         },
         {
-          $inc: { availableCopies: -1 }
+          $inc: { availableCopies: -1 },
         },
         {
           new: true,
-          session
-        }
+          session,
+        },
       );
 
       if (!updatedBook) {
@@ -106,28 +103,27 @@ export const borrowBook = async (req, res) => {
             bookId,
             borrowedAt,
             dueDate,
-            returnedAt: null
-          }
+            returnedAt: null,
+          },
         ],
-        { session }
+        { session },
       );
 
       responseData = {
         loan: newLoan[0],
-        book: updatedBook
+        book: updatedBook,
       };
     });
 
     return res.status(201).json({
       success: true,
       message: "Book borrowed successfully!",
-      data: responseData
+      data: responseData,
     });
-
   } catch (error) {
     return res.status(error.statusCode || 500).json({
       success: false,
-      message: error.message || "Failed to borrow book"
+      message: error.message || "Failed to borrow book",
     });
   } finally {
     await session.endSession();
@@ -144,7 +140,7 @@ export const getMyLoans = async (req, res) => {
     if (!mongoose.Types.ObjectId.isValid(userId)) {
       return res.status(400).json({
         success: false,
-        message: "Invalid member ID"
+        message: "Invalid member ID",
       });
     }
 
@@ -154,7 +150,7 @@ export const getMyLoans = async (req, res) => {
     if (!user || user.role !== "member") {
       return res.status(404).json({
         success: false,
-        message: "Member not found"
+        message: "Member not found",
       });
     }
 
@@ -177,21 +173,20 @@ export const getMyLoans = async (req, res) => {
 
       return {
         ...loan.toObject(),
-        status
+        status,
       };
     });
 
     return res.status(200).json({
       success: true,
       count: formattedLoans.length,
-      loans: formattedLoans
+      loans: formattedLoans,
     });
-
   } catch (error) {
     return res.status(500).json({
       success: false,
       message: "Failed to fetch member loans",
-      error: error.message
+      error: error.message,
     });
   }
 };
@@ -206,7 +201,7 @@ export const returnBook = async (req, res) => {
     if (!mongoose.Types.ObjectId.isValid(id)) {
       return res.status(400).json({
         success: false,
-        message: "Invalid loan ID"
+        message: "Invalid loan ID",
       });
     }
 
@@ -214,16 +209,15 @@ export const returnBook = async (req, res) => {
 
     // Use a transaction for consistent updates
     await session.withTransaction(async () => {
-
       // Find the active loan
       const loan = await Loan.findOne({
         _id: id,
-        returnedAt: null
+        returnedAt: null,
       }).session(session);
 
       if (!loan) {
         const error = new Error(
-          "Active loan not found or book already returned"
+          "Active loan not found or book already returned",
         );
         error.statusCode = 404;
         throw error;
@@ -246,7 +240,7 @@ export const returnBook = async (req, res) => {
       await Book.updateOne(
         { _id: book._id },
         { $inc: { availableCopies: 1 } },
-        { session }
+        { session },
       );
 
       returnedLoan = loan;
@@ -255,15 +249,55 @@ export const returnBook = async (req, res) => {
     return res.status(200).json({
       success: true,
       message: "Book returned successfully!",
-      loan: returnedLoan
+      loan: returnedLoan,
     });
-
   } catch (error) {
     return res.status(error.statusCode || 500).json({
       success: false,
-      message: error.message || "Failed to return book"
+      message: error.message || "Failed to return book",
     });
   } finally {
     await session.endSession();
+  }
+};
+
+/*
+Librarian -->
+• See all active loans on one page: which member has which book, the due date and an overdue marker.
+• Mark a loan as returned on behalf of a member.*/
+// 1. see all the active loans
+export const allActiveLoans = async (req, res) => {
+  try {
+    // Fetch all loans that have not been returned
+    const loans = await Loan.find({
+      returnedAt: null,
+    })
+      .populate("userId", "name role")
+      .populate("bookId", "title auther")
+      .sort({ dueDate: 1 });
+    // Identify overdue loans
+    const currentDate = new Date();
+    // shown only active loans
+    const formattedLoans = loans.map((loan) => {
+      const status =
+        new Date(loan.dueDate) < currentDate ? "overdue" : "Active";
+      // list out all the loans
+      return {
+        ...loan.toObject(),
+        status,
+      };
+    });
+    res.status(201).json({
+      success: true,
+      count: formattedLoans.length,
+      loans: formattedLoans,
+      message: "All loans fetched successfully!!",
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch the loan details",
+      error: error.message,
+    });
   }
 };
