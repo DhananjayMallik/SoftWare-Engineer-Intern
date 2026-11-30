@@ -6,8 +6,8 @@ import mongoose from "mongoose";
 import User from "../models/User.js";
 import Book from "../models/Book.js";
 import Loan from "../models/Loan.js";
-
-// Borrow a book
+// Member features : 
+// 1.Borrow a book
 export const borrowBook = async (req, res) => {
     // i want only on active loans -->
   const session = await mongoose.startSession();
@@ -134,7 +134,7 @@ export const borrowBook = async (req, res) => {
   }
 };
 
-// Get all loans of a particular member
+// 2. Get all loans of a particular member or how many book borrowed
 export const getMyLoans = async (req, res) => {
   try {
     // fetch the user who borrow the books
@@ -195,7 +195,7 @@ export const getMyLoans = async (req, res) => {
     });
   }
 };
-// returned the book
+// 3. returned the book that reach into due date
 export const returnBook = async (req, res) => {
   const session = await mongoose.startSession();
 
