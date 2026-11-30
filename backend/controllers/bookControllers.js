@@ -58,7 +58,7 @@ export const searchBooks = async (req, res) => {
   }
 };
 
-// 3. Get a single book by ID
+// 3. Get a single book information detils by ID
 export const getSingleBook = async (req, res) => {
   try {
     // Fetch book ID from URL parameters
