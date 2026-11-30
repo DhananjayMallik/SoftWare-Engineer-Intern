@@ -1,14 +1,13 @@
 
-<!-- Welcome Page -->
-<div *ngIf="!showDashboard" class="page-container">
+<!-- WELCOME PAGE -->
+<div class="page-container" *ngIf="!showDashboard">
 
-  <header class="navbar">
-    <h2>📚 Library Management System</h2>
-    <span>Smart Library Portal</span>
-  </header>
+  <nav class="navbar">
+    <h2>📚 Smart Library Portal</h2>
+    <span>Library Management System</span>
+  </nav>
 
-  <main class="welcome-section">
-
+  <section class="welcome-section">
     <div class="welcome-card">
 
       <div class="book-icon">📖</div>
@@ -20,176 +19,202 @@
         your digital library experience.
       </p>
 
-      <label for="user">Select Your User</label>
+      <label for="userSelect">Select Your User</label>
 
       <select
-        id="user"
+        id="userSelect"
         [(ngModel)]="selectedUserId"
-        (change)="onUserSelect()">
-
-        <option value="">-- Choose User --</option>
+        (change)="onUserSelect()"
+      >
+        <option value="">-- Choose your role --</option>
 
         <option
           *ngFor="let user of users"
-          [value]="user._id">
-
-          {{ user.name }} ({{ user.role }})
-
+          [value]="user._id"
+        >
+          {{ user.name }} - {{ user.role }}
         </option>
 
       </select>
 
-      <div *ngIf="selectedUser" class="selected-user">
+      <div class="selected-user" *ngIf="selectedUser">
 
-        <h3>Hello, {{ selectedUser.name }}!</h3>
+        <h3>Welcome, {{ selectedUser.name }}!</h3>
 
         <p>Your role: {{ selectedUser.role }}</p>
 
         <button
           class="continue-btn"
-          (click)="continueToDashboard()">
-
-          Continue to Dashboard
-
+          (click)="continueToDashboard()"
+        >
+          Continue to Dashboard →
         </button>
 
       </div>
 
-      <p *ngIf="users.length === 0">
-        No users found. Check your backend API.
+      <p *ngIf="users.length === 0"
+         style="font-size: 14px; margin-top: 20px;">
+        No users loaded. Please check your backend connection.
+      </p>
+
+    </div>
+  </section>
+
+</div>
+
+
+<!-- DASHBOARD -->
+<div class="dashboard-container" *ngIf="showDashboard">
+
+  <nav class="dashboard-navbar">
+
+    <h2>📚 Smart Library Portal</h2>
+
+    <div>
+      <span>
+        Welcome, {{ selectedUser?.name }}
+      </span>
+
+      <button class="switch-btn" (click)="changeUser()">
+        Switch User
+      </button>
+    </div>
+
+  </nav>
+
+  <main class="dashboard-content">
+
+    <div *ngIf="activeFeature === ''">
+
+      <h1>Hello, {{ selectedUser?.name }} 👋</h1>
+
+      <p>
+        Welcome to your library dashboard.
+        What would you like to do today?
+      </p>
+
+      <div class="dashboard-grid">
+
+        <div class="dashboard-card">
+          <span>📚</span>
+          <h3>Browse Books</h3>
+          <p>Explore the complete collection of library books.</p>
+          <button class="continue-btn"
+            (click)="openFeature('browse')">
+            Browse Books →
+          </button>
+        </div>
+
+        <div class="dashboard-card">
+          <span>📖</span>
+          <h3>My Loans</h3>
+          <p>View your borrowed books and borrowing history.</p>
+          <button class="continue-btn"
+            (click)="openFeature('loans')">
+            View Loans →
+          </button>
+        </div>
+
+        <div class="dashboard-card">
+          <span>🔖</span>
+          <h3>My Profile</h3>
+          <p>View your library account information.</p>
+          <button class="continue-btn"
+            (click)="openFeature('profile')">
+            View Profile →
+          </button>
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <!-- BROWSE BOOKS -->
+  
+<div *ngIf="activeFeature === 'browse'">
+
+  <button class="switch-btn" (click)="openFeature('')">
+    ← Back to Dashboard
+  </button>
+
+  <h1>📚 Browse Books</h1>
+  <p>Explore our library collection.</p>
+
+  <div *ngIf="loadingBooks" class="loading-container">
+    <div class="loader"></div>
+    <p>Loading books...</p>
+  </div>
+
+  <div *ngIf="booksError" class="error-message">
+    {{ booksError }}
+    <button (click)="loadBooks()">Try Again</button>
+  </div>
+
+  <div class="dashboard-grid"
+       *ngIf="!loadingBooks && !booksError">
+
+    <div class="dashboard-card" *ngFor="let book of books">
+
+      <span>📕</span>
+
+      <h3>{{ book.title }}</h3>
+
+      <p>Author: {{ book.author }}</p>
+      <p>ISBN: {{ book.isbn }}</p>
+      <p>Category: {{ book.category }}</p>
+
+      <p>
+        {{ book.available ? '✅ Available' : '❌ Not Available' }}
       </p>
 
     </div>
 
-  </main>
+  </div>
+
+  <p *ngIf="!loadingBooks && !booksError && books.length === 0">
+    No books found.
+  </p>
+
 </div>
 
 
-<!-- Member Dashboard -->
-<div *ngIf="showDashboard && selectedUser?.role === 'member'"
-     class="dashboard-container">
 
-  <header class="dashboard-navbar">
+    <!-- MY LOANS -->
+    <div *ngIf="activeFeature === 'loans'">
 
-    <h2>📚 Library Management System</h2>
-
-    <div>
-      <span>{{ selectedUser?.name }} (Member)</span>
-
-      <button (click)="changeUser()" class="switch-btn">
-        Switch User
+      <button class="switch-btn" (click)="openFeature('')">
+        ← Back to Dashboard
       </button>
+
+      <h1>📖 My Loans</h1>
+
+      <p>Your borrowed books will appear here.</p>
+
     </div>
 
-  </header>
 
-  <main class="dashboard-content">
+    <!-- PROFILE -->
+    <div *ngIf="activeFeature === 'profile'">
 
-    <h1>Welcome, {{ selectedUser?.name }}!</h1>
+      <button class="switch-btn" (click)="openFeature('')">
+        ← Back to Dashboard
+      </button>
 
-    <p>Member Dashboard</p>
-
-    <div class="dashboard-grid">
-
-      <div class="dashboard-card">
-        <span>📚</span>
-        <h3>Browse Books</h3>
-        <p>Explore all available library books.</p>
-      </div>
+      <h1>👤 My Profile</h1>
 
       <div class="dashboard-card">
-        <span>🔍</span>
-        <h3>Search Books</h3>
-        <p>Find books by title or author.</p>
-      </div>
 
-      <div class="dashboard-card">
-        <span>📖</span>
-        <h3>Borrow Books</h3>
-        <p>Borrow books from the library.</p>
-      </div>
+        <h3>{{ selectedUser?.name }}</h3>
 
-      <div class="dashboard-card">
-        <span>📋</span>
-        <h3>My Borrowed Books</h3>
-        <p>View your borrowed books and due dates.</p>
-      </div>
+        <p>Role: {{ selectedUser?.role }}</p>
 
-      <div class="dashboard-card">
-        <span>⏰</span>
-        <h3>Overdue Books</h3>
-        <p>Track books that are past their due date.</p>
-      </div>
+        <p>User ID: {{ selectedUser?._id }}</p>
 
-      <div class="dashboard-card">
-        <span>↩️</span>
-        <h3>Return Books</h3>
-        <p>Manage your borrowed book returns.</p>
       </div>
 
     </div>
 
   </main>
-</div>
 
-
-<!-- Librarian Dashboard -->
-<div *ngIf="showDashboard && selectedUser?.role === 'librarian'"
-     class="dashboard-container">
-
-  <header class="dashboard-navbar">
-
-    <h2>📚 Library Management System</h2>
-
-    <div>
-      <span>{{ selectedUser?.name }} (Librarian)</span>
-
-      <button (click)="changeUser()" class="switch-btn">
-        Switch User
-      </button>
-    </div>
-
-  </header>
-
-  <main class="dashboard-content">
-
-    <h1>Welcome, {{ selectedUser?.name }}!</h1>
-
-    <p>Librarian Dashboard</p>
-
-    <div class="dashboard-grid">
-
-      <div class="dashboard-card">
-        <span>📋</span>
-        <h3>All Active Loans</h3>
-        <p>View books currently borrowed by members.</p>
-      </div>
-
-      <div class="dashboard-card">
-        <span>👥</span>
-        <h3>Member Details</h3>
-        <p>View information about library members.</p>
-      </div>
-
-      <div class="dashboard-card">
-        <span>📚</span>
-        <h3>Book Details</h3>
-        <p>View information about borrowed books.</p>
-      </div>
-
-      <div class="dashboard-card">
-        <span>⚠️</span>
-        <h3>Overdue Loans</h3>
-        <p>Identify members with overdue books.</p>
-      </div>
-
-      <div class="dashboard-card">
-        <span>↩️</span>
-        <h3>Return Management</h3>
-        <p>Manage book return records.</p>
-      </div>
-
-    </div>
-
-  </main>
 </div>

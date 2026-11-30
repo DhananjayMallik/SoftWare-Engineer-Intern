@@ -9,11 +9,13 @@ import { Book } from '../models/book.model';
 })
 export class BookService {
 
-  private apiUrl = 'http://localhost:4000/api/books';
+  private readonly apiUrl = 'http://localhost:4000/api/books';
 
   constructor(private http: HttpClient) {}
 
-  getBooks(): Observable<any> {
-    return this.http.get<any>(this.apiUrl);
+  getBooks(): Observable<Book[] | { books: Book[] }> {
+    return this.http.get<Book[] | { books: Book[] }>(
+      this.apiUrl
+    );
   }
 }
