@@ -4,6 +4,7 @@ import dotenv from "dotenv";
 import dbConnection from "./config/db.js";
 import bookRoutes from "./routes/bookRoutes.js";
 import loanRoutes from './routes/loanRoutes.js';
+import userRoutes from "./routes/userRoutes.js";
 dotenv.config();
 dbConnection();
 const app = express();
@@ -21,8 +22,10 @@ app.get("/", (req, res) => {
 });
 
 const PORT = process.env.PORT || 5000;
+
 app.use("/api/books", bookRoutes);
 app.use("/api/loans", loanRoutes);
+app.use("/api/users", userRoutes);
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
 });
